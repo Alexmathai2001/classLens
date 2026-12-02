@@ -1,0 +1,23 @@
+services:
+  worker:
+    build: ./worker
+    restart: unless-stopped
+    volumes:
+      - media:/data
+      - models:/root/.cache/huggingface   # Whisper weights survive restarts
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    expose: ["8001"]
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on: [worker]
+    ports: ["8080:8080"]
+    volumes:
+      - media:/data
+    environment:
+      WORKER_URL: http://worker:8001
+      APP_PASSWORD: ${APP_PASSWORD:-}
+volumes:
+  media:
+  models:
