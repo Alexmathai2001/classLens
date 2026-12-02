@@ -1,0 +1,20 @@
+server:
+  port: 8080
+spring:
+  mvc:
+    formcontent:
+      filter:
+        enabled: false   # chunk bodies are raw bytes, never form data
+  servlet:
+    multipart:
+      max-file-size: 4GB
+      max-request-size: 4GB
+classlens:
+  worker-url: ${WORKER_URL:http://localhost:8001}
+  data-dir: ${DATA_DIR:/data}
+  app-password: ${APP_PASSWORD:}      # empty = no auth (local dev only)
+  # Verdict thresholds on the 0-100 weighted score. TODO(calibrate) against the sample recordings.
+  thresholds:
+    excellent: 85
+    good: 62
+    average: 30

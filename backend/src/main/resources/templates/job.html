@@ -1,0 +1,29 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><title>ClassLens result</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="5" th:if="${job.status().name()=='RUNNING'}">
+<style>
+body{font:16px system-ui;max-width:760px;margin:40px auto;padding:0 16px;color:#1b2430}
+.verdict{font-size:40px;font-weight:700} .Excellent{color:#1b8a40}.Good{color:#4a8a1b}.Average{color:#b8860b}.Poor{color:#b00020}
+.card{border:1px solid #dde;border-radius:8px;padding:12px 16px;margin:10px 0}
+.bar{height:8px;background:#eef;border-radius:4px}.bar i{display:block;height:8px;background:#1b8a84;border-radius:4px}
+.warn{background:#fff6e0;border:1px solid #f0d890;border-radius:8px;padding:10px 16px;margin:12px 0}
+small,.ev{color:#667} .ev{font-size:14px;margin:2px 0}
+</style></head><body>
+<a href="/">&larr; New assessment</a>
+<div th:if="${job.status().name()=='RUNNING'}"><h2>Analysing…</h2><p>Transcript, audio and video checks are running. This page refreshes automatically; a one-hour class can take several minutes.</p></div>
+<div th:if="${job.status().name()=='FAILED'}"><h2>Failed</h2><p th:text="${job.error()}"></p></div>
+<div th:if="${job.status().name()=='DONE'}" th:with="a=${job.assessment()}">
+  <div class="verdict" th:classappend="${a.verdict()}" th:text="${a.verdict()}"></div>
+  <p th:text="${a.summary()}"></p>
+  <div class="warn" th:if="${!a.qualityNotes().isEmpty()}"><b>Recording quality notes</b>
+    <ul><li th:each="q:${a.qualityNotes()}" th:text="${q}"></li></ul></div>
+  <h3>Checks</h3>
+  <div class="card" th:each="c:${a.criteria()}">
+    <b th:text="${c.label()}"></b> <small th:text="'(weight '+${c.weight()}+')'"></small>
+    <div class="bar" th:if="${c.score()!=null}"><i th:style="'width:'+${#numbers.formatDecimal(c.score()*100,1,0)}+'%'"></i></div>
+    <div th:text="${c.finding()}"></div>
+    <div class="ev" th:each="e:${c.evidence()}" th:text="${e}"></div>
+  </div>
+</div>
+</body></html>

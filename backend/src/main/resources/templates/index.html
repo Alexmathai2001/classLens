@@ -1,0 +1,55 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><title>ClassLens</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:16px system-ui;max-width:640px;margin:40px auto;padding:0 16px;color:#1b2430}
+h1{margin-bottom:4px} .sub{color:#667}
+label{display:block;margin:18px 0 6px;font-weight:600} input[type=text]{width:100%;padding:8px;box-sizing:border-box}
+button{margin-top:22px;padding:10px 22px;background:#1b8a84;color:#fff;border:0;border-radius:6px;font-size:16px;cursor:pointer}
+.err{color:#b00020;margin-top:12px} small{color:#667}.bar{height:8px;background:#e6eef0;border-radius:4px}.bar i{display:block;height:8px;background:#1b8a84;border-radius:4px;transition:width .2s}
+</style></head><body>
+<h1>ClassLens</h1><div class="sub">Assess the quality of an online class recording</div>
+<form id="f" method="post" action="/assess" enctype="multipart/form-data">
+  <label>Recording (mp4)</label><input type="file" name="video" accept="video/*">
+  <label>…or a link</label><input type="text" name="url" placeholder="https://…">
+  <label>Transcript (.vtt) <small>optional - skips speech-to-text and enables speaker-based checks</small></label>
+  <input type="file" name="transcript" accept=".vtt">
+  <div class="err" id="err" th:text="${error}"></div>
+  <div id="prog" style="display:none;margin-top:14px"><div class="bar"><i id="barfill" style="width:0"></i></div><small id="ptxt"></small></div>
+  <button id="b" type="submit">Assess class</button>
+</form>
+<p><small>Recordings are analysed locally and deleted right after processing.</small></p>
+<script>
+// Large recordings are sent in 32 MB pieces so they pass through proxies/tunnels that cap request size.
+const CH = 32 * 1024 * 1024, f = document.getElementById('f'), b = document.getElementById('b');
+const err = m => { document.getElementById('err').textContent = m; b.disabled = false; b.textContent = 'Assess class'; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+f.addEventListener('submit', async e => {
+  e.preventDefault(); err(''); b.disabled = true; b.textContent = 'Uploading…';
+  const file = f.video.files[0], url = f.url.value.trim(), vtt = f.transcript.files[0];
+  if (!file && !url) return err('Provide a recording file or a link');
+  try {
+    const { uploadId } = await (await fetch('/api/uploads', { method: 'POST' })).json();
+    const count = file ? Math.ceil(file.size / CH) : 0, prog = document.getElementById('prog');
+    prog.style.display = file ? 'block' : 'none';
+    for (let i = 0; i < count; i++) {
+      let ok = false;
+      for (let a = 0; a < 4 && !ok; a++) {
+        try { ok = (await fetch(`/api/uploads/${uploadId}/chunks/${i}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file.slice(i * CH, (i + 1) * CH) })).ok; }
+        catch (_) {}
+        if (!ok) await sleep(1500 * (a + 1));
+      }
+      if (!ok) return err('Upload failed - check your connection and try again.');
+      const pct = Math.round(100 * (i + 1) / count);
+      document.getElementById('barfill').style.width = pct + '%';
+      document.getElementById('ptxt').textContent = 'Uploaded ' + pct + '%';
+    }
+    const fd = new FormData(); fd.append('count', count);
+    if (url) fd.append('url', url); if (vtt) fd.append('transcript', vtt);
+    const res = await fetch(`/api/uploads/${uploadId}/finish`, { method: 'POST', body: fd }), j = await res.json();
+    if (!res.ok) return err(j.error || 'Could not start the analysis');
+    location.href = '/jobs/' + j.jobId;
+  } catch (x) { err('Something went wrong: ' + x.message); }
+});
+</script>
+</body></html>
