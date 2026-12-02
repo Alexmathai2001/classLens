@@ -1,0 +1,21 @@
+# Recordings are confidential - never commit media, transcripts or derived data
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.m4a
+*.wav
+*.vtt
+*.srt
+data/
+uploads/
+frames/
+# build / env
+target/
+.venv/
+__pycache__/
+*.pyc
+.env
+.idea/
+.vscode/
+calibration.json
